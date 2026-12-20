@@ -1,0 +1,11 @@
+# Portable Conda spec (macOS arm64 and Linux/WSL2). Pins live in requirements.txt only.
+#   conda env create -f environment.yml          # creates "road-lane-detection"
+#   conda env create -f environment.yml -n <name> # or pick another name
+name: road-lane-detection
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - -r requirements.txt
