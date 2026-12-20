@@ -1,0 +1,8 @@
+path: samples
+train: images/train
+val: images/val
+test: images/test
+masks_dir: masks
+names:
+  0: background
+  1: lane

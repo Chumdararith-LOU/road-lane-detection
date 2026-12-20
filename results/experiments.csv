@@ -1,0 +1,1 @@
+run_id,date,owner,config,model,imgsz,epochs,batch,lr0,optimizer,enhance,val_lane_iou,val_dice,val_miou,notes

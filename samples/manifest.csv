@@ -1,0 +1,7 @@
+image_id,split,source,sequence_id,time,weather,has_lanes,label_status,raw_category,orig_w,orig_h,scale,pad_x,pad_y
+syn_0001,train,synthetic,syn_seq_01,day,clear,1,labeled,solid,1280,720,0.5,0,0
+syn_0002,train,synthetic,syn_seq_02,day,overcast,1,labeled,dashed_noise,1280,720,0.5,0,0
+syn_0003,train,synthetic,syn_seq_03,night,unknown,1,labeled,night,1280,720,0.5,0,0
+syn_0004,train,synthetic,syn_seq_04,day,clear,0,labeled,no_lanes,1280,720,0.5,0,0
+syn_0005,val,synthetic,syn_seq_05,dawn_dusk,rain,1,labeled,solid,1640,590,0.390244,0,65
+syn_0006,test,synthetic,syn_seq_06,day,fog,1,labeled,fog,1280,720,0.5,0,0

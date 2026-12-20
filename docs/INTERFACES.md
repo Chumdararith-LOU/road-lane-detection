@@ -1,0 +1,82 @@
+# Interface contracts (v2)
+Changing anything here needs a comment on the affected card, Rith's approval and an entry in docs/DECISIONS.md.
+
+## C1. Standard annotation file — annotations.jsonl (Seyla → Phayuk, build_dataset)
+One JSON object per line. Coordinates are in ORIGINAL image pixels.
+{"image_id": "bdd_0a0a0b1a-7c39d841", "source": "bdd100k" | "culane",
+ "orig_path": "<path relative to the raw data root>", "sequence_id": "<video or clip id>",
+ "width": 1280, "height": 720,
+ "lanes": [[[x, y], [x, y], ...], ...],          # one polyline per lane marking, may be []
+ "label_status": "labeled" | "missing",
+ "time": "day" | "night" | "dawn_dusk" | "unknown",
+ "weather": "clear" | "rain" | "snow" | "fog" | "overcast" | "unknown",
+ "raw_category": "<original source attribute/category text>"}
+"unknown" is used ONLY when the source gives no information.
+
+## C2. Processed dataset layout (Ultralytics semantic PNG-mask format; verify in S1-02)
+data/processed/
+  data.yaml
+  images/{train,val,test}/<image_id>.jpg     640x360 BGR/RGB JPEG, letterboxed
+  masks/{train,val,test}/<image_id>.png      640x360 single-channel uint8 PNG, same stem
+  train_oversampled.txt                      optional training list (repeats allowed); never used for val/test
+Mask values: 0 = background, 1 = lane marking, 255 = ignore (letterbox padding only).
+data.yaml:
+  path: <absolute path to data/processed>
+  train: images/train          # or train_oversampled.txt
+  val: images/val
+  test: images/test
+  masks_dir: masks
+  names: {0: background, 1: lane}
+
+## C3. manifest.csv (data/processed/manifest.csv)
+image_id,split,source,sequence_id,time,weather,has_lanes,label_status,raw_category,orig_w,orig_h,scale,pad_x,pad_y
+- split: train | val | test | excluded (excluded = label_status missing or failed quality check, with reason in raw_category)
+- has_lanes: 1 or 0 (valid empty-mask images are KEPT)
+- scale, pad_x, pad_y: letterbox parameters, so masks can be mapped back to the original image
+
+## C4. Image processing (Phayuk)
+render_mask(lanes, src_wh, dst_wh=(640, 360), thickness=5) -> np.ndarray  # uint8 HxW, values {0,1,255}
+letterbox(img, dst_wh=(640, 360), pad_value=114) -> (img_out, scale, pad_x, pad_y)
+enhance(img_bgr, method="none"|"clahe"|"gamma"|"denoise"|"combined", **params) -> np.ndarray  # same shape/dtype
+histogram(img_bgr) -> dict[str, np.ndarray]   # channel name -> 256-bin counts
+
+## C5. Model (Rith)
+Predictor(weights_path: str, device: str = "cpu", imgsz: int = 640)
+Predictor.predict(img_bgr) -> np.ndarray   # uint8 HxW class map {0,1}, same size as the input image
+Predictor.predict_proba(img_bgr) -> np.ndarray | None   # float32 HxW lane probability ONLY if the native API exposes it
+MockPredictor (src/mock.py) has the same methods and is used until a real model exists.
+
+## C6. Pipeline (Seyla)
+run(img_bgr, method, params, predictor, threshold=0.5) -> dict with keys:
+  "enhanced": np.ndarray, "mask": np.ndarray uint8 {0,1}, "overlay": np.ndarray BGR,
+  "prob": np.ndarray | None, "timings_ms": {"enhance": float, "inference": float, "post": float, "total": float}
+
+## C7. Metrics (Phak)
+confusion(pred, gt, ignore=255) -> (tp, fp, fn)      # lane class = 1; pixels where gt == 255 are excluded
+Metrics for a group are computed from SUMMED tp/fp/fn (micro average):
+  lane_iou = tp/(tp+fp+fn); dice = f1 = 2tp/(2tp+fp+fn); precision = tp/(tp+fp); recall = tp/(tp+fn)
+Ultralytics mIoU (background + lane) may be reported for reference, but lane_iou is the primary metric.
+
+## C8. Evaluation output
+results/eval/<run_id>_<split>[_<method>].csv
+group_type,group,n_images,low_n,lane_iou,dice,precision,recall,latency_ms_mean,latency_ms_p95
+- group_type: all | source | time | weather | has_lanes
+- Conditions may overlap (one image can be night AND rain).
+- low_n = 1 when n_images < 50: such results are indicative only; do not draw strong conclusions.
+
+## C9. Training runs
+configs/<run_id>.yaml (Ultralytics train arguments + run_id + notes)
+results/runs/<run_id>/  Ultralytics run folder, including its results.csv (loss curves come from here)
+models/<run_id>.pt      local only (gitignored); final weights published as a GitHub Release asset
+
+## C10. Experiment log — results/experiments.csv (maintained by Phak from S2)
+run_id,date,owner,config,model,imgsz,epochs,batch,lr0,optimizer,enhance,val_lane_iou,val_dice,val_miou,notes
+
+## C11. Predictions
+results/preds/<run_id>/<split>/<image_id>.png   uint8 {0,1}, 640x360 (same frame as the processed mask)
+
+## C12. Rules
+- Validation is used for model selection, tuning and development-stage error analysis.
+- The test split is used ONCE, in S4-05, after the configuration is frozen (not before 15 Jan).
+- Oversampling affects training only. Val/test keep their natural distribution.
+- No dataset images, masks or weights in Git. samples/ contains synthetic images only.

@@ -1,0 +1,13 @@
+# Verified 2026-12-20 on macOS (Python 3.12.13) by the setup agent: ultralytics 8.4.250 lists the native "semantic" task.
+# GPU/CUDA compatibility not yet verified — Rith verifies on the RTX 3090 in S1-02.
+# torch/torchvision: on the RTX 3090 (WSL2) install the CUDA build of the same versions from the PyTorch index; Rith verifies CUDA in S1-02.
+ultralytics==8.4.250
+torch==2.16.0
+torchvision==0.29.2
+opencv-python==5.1.0.95
+numpy==2.5.5
+pandas==3.1.2
+matplotlib==3.11.2
+streamlit==1.68.0
+pyyaml==6.0.5
+pytest==9.2.0

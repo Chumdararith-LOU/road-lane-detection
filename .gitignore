@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+# Data, weights, outputs (never commit)
+data/
+models/
+*.pt
+*.pth
+*.onnx
+runs/
+results/runs/
+results/preds/
+*.zip
+*.tar
+*.tar.gz
+# Local / secret config
+configs/local.yaml
+.env
+*.env
+# OS
+.DS_Store

@@ -1,0 +1,12 @@
+# Baseline training run template (owner: Rith, cards S1-02 / S2-01).
+# TODO(Rith): confirm argument names against the installed Ultralytics version.
+run_id: baseline
+model: yolo26n-sem.pt
+data: data/processed/data.yaml
+imgsz: 640
+epochs: TODO
+batch: TODO
+lr0: TODO
+optimizer: TODO
+seed: 0
+notes: "TODO(Rith)"
