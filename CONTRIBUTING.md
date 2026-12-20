@@ -8,7 +8,7 @@
 5. Run `pytest` locally.
 6. Open a pull request titled `[<card-id>] <card title>` using the PR template.
 7. Move the card to **In Review**.
-8. Address the reviewer's feedback (reviewer = the card's Reviewer field).
+8. Address the reviewer's feedback (reviewer = the card's "Assigned Reviewer" field).
 9. Merge after approval (squash merge). Rith approves integration.
 10. Verify the integration on `main`.
 11. Move the card to **Done**.

@@ -11,3 +11,5 @@ Add a row for every decision that affects more than one member.
 | D5 | 2026-12-20 | Time-of-day: day, night, dawn_dusk, unknown. Weather: clear, rain, snow, fog, overcast, unknown. Tags may overlap. Report sample counts | Lead decision |
 | D6 | 2026-12-20 | Private repo, PR-only workflow after the initial commit | Lead decision |
 | D7 | 2026-12-20 | 4 sprints. Feature freeze 14 Jan. Code freeze 18 Jan. Internal submission 19 Jan 17:00 | Lead decision |
+| D8 | 2026-12-20 | Project field for the reviewer is named "Assigned Reviewer" | GitHub reserves the name "Reviewer"/"Reviewers" for its built-in PR field |
+| D9 | 2026-12-20 | Branch protection/rulesets unavailable (private repo, free plan): the PR-only rule on `main` is enforced by convention and review | GitHub API returned 403 "Upgrade to GitHub Pro" |
