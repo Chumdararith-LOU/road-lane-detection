@@ -12,6 +12,6 @@
 - [ ] Follows `docs/INTERFACES.md` (or the contract change is logged in `docs/DECISIONS.md`)
 - [ ] No data, masks, weights, `.env` or `configs/local.yaml` committed
 - [ ] Docstrings / docs updated
-- [ ] Reviewer requested (the card's Reviewer)
+- [ ] Reviewer requested (the card's "Assigned Reviewer")
 
 ## Screenshots / results (if any)
