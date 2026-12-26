@@ -2,6 +2,9 @@
 
 | Dataset | Citation | URL | Licence | Used for |
 |---|---|---|---|---|
-| BDD100K | TODO(Seyla) | TODO | TODO | training/val/test |
-| CULane | TODO(Seyla) | TODO | TODO | training/val/test |
-| Cityscapes (demoVideo, foggyDBF) | TODO(Seyla) | TODO | TODO | qualitative demo only |
+| BDD100K | Yu et al., *BDD100K: A Diverse Driving Dataset for Heterogeneous Multitask Learning*, CVPR 2020 | [Paper](https://openaccess.thecvf.com/content_CVPR_2020/papers/Yu_BDD100K_A_Diverse_Driving_Dataset_for_Heterogeneous_Multitask_Learning_CVPR_2020_paper.pdf), [download documentation](https://github.com/bdd100k/bdd100k/blob/master/doc/source/download.rst) | [BDD100K dataset terms](https://github.com/bdd100k/bdd100k/blob/master/doc/source/license.rst), including educational, research and nonprofit use with notice requirements | Training, validation and project test |
+| CULane | Pan et al., *Spatial As Deep: Spatial CNN for Traffic Scene Understanding*, AAAI 2018 | [Dataset and paper](https://xingangpan.github.io/projects/CULane.html) | [CULane dataset terms](https://xingangpan.github.io/projects/CULane.html#license), noncommercial use with citation and restrictions on redistribution of original or modified data | Training, validation and test |
+| Cityscapes (`demoVideo`) | Cordts et al., *The Cityscapes Dataset for Semantic Urban Scene Understanding*, CVPR 2016 | [Citation](https://www.cityscapes-dataset.com/citation/), [downloads](https://www.cityscapes-dataset.com/downloads/) | [Cityscapes terms](https://www.cityscapes-dataset.com/license/), noncommercial use with citation and restrictions on redistribution | Qualitative demo |
+| Foggy Cityscapes-DBF | Sakaridis, Dai and Van Gool, *Model Adaptation with Synthetic and Real Data for Semantic Dense Foggy Scene Understanding*, ECCV 2018. Cite Cordts et al. as well. | [Dataset and paper](https://people.ee.ethz.ch/~csakarid/Model_adaptation_SFSU_dense/) | [Cityscapes terms](https://www.cityscapes-dataset.com/license/) | Qualitative demo with simulated fog |
+
+The project keeps source images and processed masks out of Git and the submission package. For any sharing of dataset material, follow the source-specific terms above.
