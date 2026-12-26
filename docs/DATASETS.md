@@ -67,3 +67,15 @@ python -m src.convert_culane --dataset CULane --driver driver_161_90frame --driv
 The BDD100K sample contains 12 frames each from the official train and validation sets. The CULane sample contains four training clips from `driver_161_90frame` and two validation clips from `driver_23_30frame`, with four frames per clip and the corrected annotations. The official test clips were held out. The sample deliberately includes empty labels and varying BDD100K conditions. Its counts describe the pilot selection.
 
 The local outputs are `data/pilot/annotations/bdd100k.jsonl`, `data/pilot/annotations/culane.jsonl`, `data/pilot/summary.json` and `data/pilot/overlays.jpg`. The `orig_path` values are relative to `data/pilot/raw`. These files are under the gitignored `data/` folder. The overlay review covers six representative frames, including labeled empty examples from each source. One BDD100K intersection shows retained markings on the intersecting road. Review that case with Phayuk when confirming the annotation policy for the larger dataset.
+
+## S1-05 candidate conversion
+
+| Source | Converted records | With lanes | Labeled empty | Missing labels | Images staged locally |
+|---|---:|---:|---:|---:|---:|
+| BDD100K | 9,000 | 7,052 | 1,948 | 0 | 6,437 |
+| CULane | 5,939 | 5,277 | 662 | 0 | 496 |
+| Total | 14,939 | 12,329 | 2,610 | 0 | 6,933 |
+
+The BDD100K candidate uses 7,400 upstream training frames and 1,600 upstream validation frames. The CULane candidate uses 4,600 training, 540 validation, and 799 held-out test frames. CULane clips stay in their upstream splits, and the selected CULane test clips contain no night examples. The final merged project splits are part of S2-02.
+
+The local JSONL files, `selection.csv`, and `summary.json` are in `data/s1-05/`. The `orig_path` fields are relative to `data/s1-05/raw`. At conversion time, 8,006 candidate images still needed extraction. Records for those images use the published source dimensions, checked against a sample of staged JPEGs from each archive. The selection CSV records local image availability with `image_staged`.
