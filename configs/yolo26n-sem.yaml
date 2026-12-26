@@ -1,0 +1,12 @@
+# Comparison run: Ultralytics YOLO26n-Sem (owner: Rith, D14). Same data and splits as the U-Net baseline.
+# TODO(Rith): confirm argument names against the installed Ultralytics version.
+run_id: yolo26n-sem
+model: yolo26n-sem.pt
+data: data/processed/data.yaml
+imgsz: 640
+epochs: TODO
+batch: TODO
+lr0: TODO
+optimizer: TODO
+seed: 0
+notes: "Comparison model (D14)"

@@ -1,12 +1,15 @@
-# Baseline training run template (owner: Rith, cards S1-02 / S2-01).
-# TODO(Rith): confirm argument names against the installed Ultralytics version.
+# Main baseline: U-Net with a ResNet-18 encoder (owner: Rith, cards S1-02 / S2-01, D14).
+# Read by src/train.py. Values marked TODO are chosen and documented by Rith in docs/MODEL.md.
 run_id: baseline
-model: yolo26n-sem.pt
-data: data/processed/data.yaml
-imgsz: 640
+model: unet_resnet18
+encoder_weights: imagenet        # torchvision ResNet-18 ImageNet weights, downloaded only when training starts
+data: data/processed/data.yaml   # same C2 dataset as the YOLO comparison
+imgsz: [360, 640]                # height, width of the letterboxed images
 epochs: TODO
 batch: TODO
 lr0: TODO
 optimizer: TODO
+loss: TODO                       # e.g. bce, dice or bce+dice; pixels = 255 are ignored
+threshold: 0.5                   # probability -> {0,1} mask
 seed: 0
 notes: "TODO(Rith)"

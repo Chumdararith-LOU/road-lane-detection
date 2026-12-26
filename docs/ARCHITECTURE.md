@@ -18,7 +18,7 @@
   quality.py report    enhance.py / histogram (Phayuk)    │
   (Phayuk)                   │                            │
                              ▼                            │
-        train.py — Ultralytics YOLO26n-Sem on RTX 3090 (Rith)
+        train.py — U-Net + ResNet-18 (main) | YOLO26n-Sem (comparison), RTX 3090 (Rith)
                              │  results/runs/<run_id>, models/<run_id>.pt
                              ▼
                  infer.Predictor (Rith)   [mock.MockPredictor until then]
@@ -45,5 +45,5 @@
 | `app/streamlit_app.py` | Thorn | uses C4, C6 |
 | `src/mock.py` | shared (setup) | C5 mock |
 
-## Model (to be confirmed in S1-02)
-Primary: Ultralytics YOLO26n-Sem, native `semantic` task. The actual backbone, feature extraction, decoder/head, activation, loss and output are inspected and written to `docs/MODEL.md` by Rith — do not assume them. Fallback: U-Net + ResNet-18.
+## Model (D14, details in S1-02)
+Main baseline: U-Net with a ResNet-18 encoder (plain PyTorch + torchvision). Comparison: Ultralytics YOLO26n-Sem, native `semantic` task, trained on the same data and splits and scored with the same metrics. The actual encoder/decoder, activation, loss and output of both are written to `docs/MODEL.md` by Rith — do not assume them.

@@ -1,6 +1,6 @@
 # Road Lane Detection under Varying Conditions
 
-Binary semantic segmentation of road lane markings under different time-of-day and weather conditions, combining multiple public datasets, image quality enhancement, an Ultralytics YOLO26n-Sem model and an interactive Streamlit app. Integrated AI & Image Processing course project.
+Binary semantic segmentation of road lane markings under different time-of-day and weather conditions, combining multiple public datasets, image quality enhancement, a U-Net (ResNet-18 encoder) baseline model compared with Ultralytics YOLO26n-Sem, and an interactive Streamlit app. Integrated AI & Image Processing course project.
 
 ## Team
 | Member | Area |
