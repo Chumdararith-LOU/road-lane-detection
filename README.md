@@ -35,4 +35,4 @@ See the [dataset audit and pilot conversion commands](docs/DATASETS.md).
 `docs/PROJECT_PLAN.md` · `docs/ARCHITECTURE.md` · `docs/INTERFACES.md` · `docs/DATA_POLICY.md` · `docs/TEAM.md` · `docs/MODEL.md` · `docs/DECISIONS.md` · `docs/RISKS.md` · `docs/reports/TEMPLATE.md` · `CONTRIBUTING.md`
 
 ## Licences
-Ultralytics is AGPL-3.0 (fine for this private academic project). The project excludes dataset material from the submission. See [dataset sources and licences](docs/SOURCES.md) for the terms of each source.
+Ultralytics is AGPL-3.0 (fine for this private academic project). BDD100K, CULane and Cityscapes are non-redistributable: do not publish their images, and keep dataset material out of the submission. See [dataset sources and licences](docs/SOURCES.md) for the terms of each source.
