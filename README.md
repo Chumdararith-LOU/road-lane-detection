@@ -23,6 +23,8 @@ On the RTX 3090 (WSL2), install the CUDA build of the pinned torch/torchvision v
 ## Data
 Datasets live only in local `data/` (gitignored) or private team storage. Never commit images, masks or weights. `samples/` contains synthetic images only.
 
+See the [dataset audit and pilot conversion commands](docs/DATASETS.md).
+
 ## Run (TODO — filled by owners)
 - Build dataset: TODO(Seyla)
 - Train: TODO(Rith)
@@ -33,4 +35,4 @@ Datasets live only in local `data/` (gitignored) or private team storage. Never 
 `docs/PROJECT_PLAN.md` · `docs/ARCHITECTURE.md` · `docs/INTERFACES.md` · `docs/DATA_POLICY.md` · `docs/TEAM.md` · `docs/MODEL.md` · `docs/DECISIONS.md` · `docs/RISKS.md` · `docs/reports/TEMPLATE.md` · `CONTRIBUTING.md`
 
 ## Licences
-Ultralytics is AGPL-3.0 (fine for this private academic project). BDD100K, CULane and Cityscapes are non-redistributable: do not publish their images.
+Ultralytics is AGPL-3.0 (fine for this private academic project). The project excludes dataset material from the submission. See [dataset sources and licences](docs/SOURCES.md) for the terms of each source.
