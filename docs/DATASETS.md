@@ -80,4 +80,12 @@ The BDD100K candidate uses 7,400 upstream training frames and 1,600 upstream val
 
 The local JSONL files, `selection.csv`, and `summary.json` are in `data/s1-05/`. The `orig_path` fields are relative to `data/s1-05/raw`. At conversion time, 8,006 candidate images still needed extraction. Records for those images use the published source dimensions, checked against a sample of staged JPEGs from each archive. The selection CSV records local image availability with `image_staged`.
 
-**Reproducibility gap.** These candidate counts are not reproducible from the repo yet. The committed converters only emit records for images on disk, so the 8,006 unstaged records came from a selection step that is not committed. TODO(Seyla): commit the script that builds `selection.csv` and the candidate JSONL, or regenerate the candidate set with the committed converters once all selected images are extracted, and update the counts above.
+### Reproduce the candidate conversion
+
+Use local copies of the two original team ZIPs. Run this from the repo root and adjust the input paths to where you saved the archives.
+
+```bash
+python -m src.prepare_candidate --bdd-zip data/archives/BDD100K.zip --culane-zip data/archives/CULane.zip
+```
+
+The script repeats the seeded selection using the original ZIP member order and CULane split lists. It extracts the annotation files and writes both JSONL files, `selection.csv`, and `summary.json` under `data/s1-05/`. To regenerate the outputs from the saved selection and extracted annotations, run `python -m src.prepare_candidate --from-selection`. Stage the selected JPEGs under `data/s1-05/raw/` before building the processed dataset in S2-02. Keep the ZIPs and generated files under the gitignored `data/` directory.

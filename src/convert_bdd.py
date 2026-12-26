@@ -95,6 +95,39 @@ def lane_paths(labels: list[dict], longitudinal_direction: str) -> Iterator[list
             yield polyline([point[:2] for point in paths], "".join(point[2] for point in paths))
 
 
+def annotation_record(
+    image: Path,
+    frame: dict,
+    metadata: dict,
+    dimensions: tuple[int, int],
+    longitudinal_direction: str,
+) -> dict:
+    """Build one C1 record from a raw-root-relative image path and frame labels."""
+    attributes = {**(metadata.get("attributes") or {}), **(frame.get("attributes") or {})}
+    frame_labels = frame.get("labels")
+    try:
+        lanes = list(lane_paths(frame_labels or [], longitudinal_direction))
+    except (KeyError, ValueError) as error:
+        raise ValueError(f"{image.name}: {error}") from error
+    width, height = dimensions
+    return {
+        "image_id": f"bdd_{image.stem}",
+        "source": "bdd100k",
+        "orig_path": image.as_posix(),
+        "sequence_id": f"bdd_{frame.get('videoName') or metadata.get('videoName') or image.stem}",
+        "width": width,
+        "height": height,
+        "lanes": lanes,
+        "label_status": "labeled" if frame_labels is not None else "missing",
+        "time": TIME.get(attributes.get("timeofday"), "unknown"),
+        "weather": WEATHER.get(attributes.get("weather"), "unknown"),
+        "raw_category": ", ".join(
+            f"{key}={attributes[key]}" for key in ("timeofday", "weather", "scene")
+            if attributes.get(key)
+        ),
+    }
+
+
 def convert(
     raw_root: Path,
     images: Path,
@@ -116,33 +149,10 @@ def convert(
     if not any(path.name in labels for path in image_paths):
         raise ValueError(f"No BDD100K images in {images} match the supplied lane label files")
     for image in image_paths:
-        frame = labels.get(image.name, {})
-        info = metadata.get(image.name, {})
-        attributes = {**(info.get("attributes") or {}), **(frame.get("attributes") or {})}
-        time = attributes.get("timeofday")
-        weather = attributes.get("weather")
-        frame_labels = frame.get("labels")
-        try:
-            lanes = list(lane_paths(frame_labels or [], longitudinal_direction))
-        except (KeyError, ValueError) as error:
-            raise ValueError(f"{image.name}: {error}") from error
-        width, height = image_size(image)
-        yield {
-            "image_id": f"bdd_{image.stem}",
-            "source": "bdd100k",
-            "orig_path": image.relative_to(raw_root).as_posix(),
-            "sequence_id": f"bdd_{frame.get('videoName') or info.get('videoName') or image.stem}",
-            "width": width,
-            "height": height,
-            "lanes": lanes,
-            "label_status": "labeled" if frame_labels is not None else "missing",
-            "time": TIME.get(time, "unknown"),
-            "weather": WEATHER.get(weather, "unknown"),
-            "raw_category": ", ".join(
-                f"{key}={attributes[key]}" for key in ("timeofday", "weather", "scene")
-                if attributes.get(key)
-            ),
-        }
+        yield annotation_record(
+            image.relative_to(raw_root), labels.get(image.name, {}), metadata.get(image.name, {}),
+            image_size(image), longitudinal_direction,
+        )
 
 
 def main() -> None:

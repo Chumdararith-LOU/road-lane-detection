@@ -38,6 +38,40 @@ def read_scenarios(dataset: Path) -> dict[str, set[str]]:
     return scenarios
 
 
+def clip_image(relative: Path) -> Path:
+    """Normalize the dataset-relative path while keeping the driver and clip IDs."""
+    if len(relative.parts) >= 2 and relative.parts[0] == relative.parts[1]:
+        relative = Path(*relative.parts[1:])
+    if len(relative.parts) < 3:
+        raise ValueError(f"Expected a driver and clip folder for {relative}")
+    return relative
+
+
+def annotation_record(
+    image: Path,
+    relative: Path,
+    lanes: list[list[list[float]]],
+    labeled: bool,
+    categories: set[str],
+    dimensions: tuple[int, int],
+) -> dict:
+    """Build a C1 record using the original archive path and normalized clip path."""
+    width, height = dimensions
+    return {
+        "image_id": "culane_" + "_".join(relative.with_suffix("").parts),
+        "source": "culane",
+        "orig_path": image.as_posix(),
+        "sequence_id": "culane_" + relative.parent.as_posix(),
+        "width": width,
+        "height": height,
+        "lanes": lanes,
+        "label_status": "labeled" if labeled else "missing",
+        "time": "night" if "night" in categories else "unknown",
+        "weather": "unknown",
+        "raw_category": ", ".join(sorted(categories)),
+    }
+
+
 def convert(raw_root: Path, dataset: Path, drivers: list[str]) -> Iterator[dict]:
     """Yield C1 records for the selected, extracted CULane driver folders."""
     driver_roots = (
@@ -49,30 +83,13 @@ def convert(raw_root: Path, dataset: Path, drivers: list[str]) -> Iterator[dict]
         if driver.parent != dataset or not driver.is_dir():
             raise ValueError(f"Expected an extracted driver folder in {dataset}: {driver}")
         for image in sorted(driver.rglob("*.jpg")):
-            relative = image.relative_to(dataset)
-            if relative.parts[:2] == (driver.name, driver.name):
-                relative = Path(*relative.parts[1:])
-            if len(relative.parts) < 3:
-                raise ValueError(f"Expected a driver and clip folder for {image}")
+            relative = clip_image(image.relative_to(dataset))
             corrected = (dataset / "annotations_new" / relative).with_suffix(".lines.txt")
             annotation = corrected if corrected.is_file() else image.with_suffix(".lines.txt")
             labeled = annotation.is_file()
             lanes = read_lanes(annotation) if labeled else []
             categories = scenarios.get(relative.as_posix(), set())
-            width, height = image_size(image)
-            yield {
-                "image_id": "culane_" + "_".join(relative.with_suffix("").parts),
-                "source": "culane",
-                "orig_path": image.relative_to(raw_root).as_posix(),
-                "sequence_id": "culane_" + relative.parent.as_posix(),
-                "width": width,
-                "height": height,
-                "lanes": lanes,
-                "label_status": "labeled" if labeled else "missing",
-                "time": "night" if "night" in categories else "unknown",
-                "weather": "unknown",
-                "raw_category": ", ".join(sorted(categories)),
-            }
+            yield annotation_record(image.relative_to(raw_root), relative, lanes, labeled, categories, image_size(image))
 
 
 def main() -> None:
