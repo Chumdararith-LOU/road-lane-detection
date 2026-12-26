@@ -38,7 +38,7 @@ Verified the ZIP file listings in the team Drive folder `Lane Detection` and sam
 | CULane | Start with `driver_161_90frame` from train/val (18,233 frames) and `driver_37_30frame` held out for test (3,357 frames, 180 in the night list). | Select entire clips and record the resulting sample counts. |
 | Cityscapes | Pick a small demo set from distinct sequences. | Exact image IDs and demo usage under the source terms. |
 
-The merged target in the [data policy](DATA_POLICY.md) is about 12,000 train, 1,500 validation and 1,500 test images. These are planning targets. Record final counts by source, split, sequence, time, weather, lane presence and missing-label status after applying the sequence split. Oversampling applies to train only.
+The original [data policy](DATA_POLICY.md) describes a larger planning target of about 12,000 train, 1,500 validation and 1,500 test images. The cleaning selection below is capped at 5,000 frames. Record the finalized project split counts by source, sequence, time, weather, lane presence and missing-label status in S2-02. Oversampling applies to train only.
 
 ## Annotation differences to review with Phayuk
 
@@ -88,4 +88,20 @@ Use local copies of the two original team ZIPs. Run this from the repo root and 
 python -m src.prepare_candidate --bdd-zip data/archives/BDD100K.zip --culane-zip data/archives/CULane.zip
 ```
 
-The script repeats the seeded selection using the original ZIP member order and CULane split lists. It extracts the annotation files and writes both JSONL files, `selection.csv`, and `summary.json` under `data/s1-05/`. To regenerate the outputs from the saved selection and extracted annotations, run `python -m src.prepare_candidate --from-selection`. Stage the selected JPEGs under `data/s1-05/raw/` before building the processed dataset in S2-02. Keep the ZIPs and generated files under the gitignored `data/` directory.
+The script repeats the seeded selection using the original ZIP member order and CULane split lists. It extracts the annotation files and writes both JSONL files, `selection.csv`, and `summary.json` under `data/s1-05/`. To regenerate the outputs from the saved selection and extracted annotations, run `python -m src.prepare_candidate --from-selection`. Keep the source archives and generated candidate files under the gitignored `data/` directory.
+
+## 5,000-frame cleaning selection
+
+| Source | Upstream train | Upstream validation | Total |
+|---|---:|---:|---:|
+| BDD100K | 2,250 | 250 | 2,500 |
+| CULane | 2,140 | 360 | 2,500 |
+| Total | 4,390 | 610 | 5,000 |
+
+The local deliverable is the unpacked `data/final-clean/` folder. It includes the selection CSV, two C1 annotation files, and JPEGs under `raw/`. The 14,939 converted candidates served as the source pool for this smaller selection. The selected CULane clips stay in their original splits, and the official test images are held out. S2-02 still needs the project's final split assignment, mask rendering, and processed manifest.
+
+To extract the selected images and filter their C1 records, place the team's `selection.csv` in `data/final-clean/` and generate the candidate annotations using the command above. Then run this command from the repo root with your local source archives.
+
+```bash
+python -m src.extract_selected --bdd-zip data/archives/BDD100K.zip --culane-zip data/archives/CULane.zip
+```
