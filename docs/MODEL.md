@@ -7,33 +7,36 @@ Owner: Rith (S1-02). Fill every section from the code we actually run, not from 
 
 ## Verified environments
 - Mac (development, CPU/MPS): Python 3.12.13, torch 2.16.0, torchvision 0.29.2, ultralytics 8.4.250 (2026-12-20)
-- RTX 3090, WSL2 (training): TODO(Rith)
+- RTX 3090, WSL2 Ubuntu 24.04 (training), conda env `myenv`: Python 3.12.13, torch 2.12.0+cu130, torchvision 0.27.0, ultralytics 8.4.59 (`semantic` task present), driver 610.88 (2026-12-27). The shared env keeps its own versions; the code uses no feature newer than these.
 
 ---
 
 ## U-Net + ResNet-18 (main baseline)
 
 ### Architecture and feature extraction
-TODO(Rith): encoder stages taken from torchvision `resnet18` (which layers, channels, downsampling), decoder blocks (upsampling method, skip connections, convolutions), final 1×1 convolution.
+Code: `src/unet.py` (`UNetResNet18`).
+- **Encoder** (torchvision `resnet18`): stem `conv1+bn1+relu` (1/2 size, 64 channels), `maxpool+layer1` (1/4, 64), `layer2` (1/8, 128), `layer3` (1/16, 256), `layer4` (1/32, 512).
+- **Decoder**: four blocks. Each bilinearly resizes to the matching encoder stage's exact size, concatenates that stage (skip connection), then applies two 3×3 conv + batch norm + ReLU (256, 128, 64, 64 channels). Exact-size resizing is needed because 360 px does not halve evenly five times (360→180→90→45→23→12).
+- **Head**: resize to the input size, one more conv block (32 channels), then a 1×1 convolution to 1 channel.
 
 ### Activation and output
-TODO(Rith): internal activations, number of output channels, output activation (e.g. sigmoid), how `predict` turns probabilities into the {0,1} mask (threshold 0.5 by default).
+ReLU inside the network. One output channel: a lane logit per pixel. Sigmoid turns it into the lane probability; `predict` = probability ≥ threshold (0.5, stored in the checkpoint).
 
 ### Loss function
-TODO(Rith): loss actually used (e.g. BCE, Dice or a combination) and how pixels with value 255 are excluded.
+`bce_dice_loss` in `src/train.py`: binary cross-entropy on the lane class plus soft Dice (smoothing 1), both computed only where the mask ≠ 255. Dice keeps the rare lane pixels (a few percent of each image) from being swamped by background.
 
 ### Input normalisation and augmentation
-TODO(Rith): ImageNet mean/std (required by the pretrained encoder), BGR→RGB, input size 640×360, augmentations applied identically to image and mask.
+`preprocess` in `src/unet.py`: OpenCV BGR → RGB, scale to [0,1], normalise with ImageNet mean (0.485, 0.456, 0.406) and std (0.229, 0.224, 0.225). Training input is the C2 640×360 letterboxed image. Training augmentation: random horizontal flip (image and mask together) and brightness/contrast jitter (image only: ×0.8–1.2, ±20).
 
 ### Optimiser and training defaults
-TODO(Rith)
+`configs/baseline.yaml`: AdamW, lr 3e-4 with cosine decay over the run, weight decay 1e-4, batch 16, 40 epochs, seed 0. bf16 autocast on CUDA. After every epoch the validation loss, lane IoU and Dice (C7 micro average from summed tp/fp/fn) go to `results/runs/<run_id>/results.csv`; the epoch with the best val lane IoU is saved to `models/<run_id>.pt`.
 
 ### Weights and offline use
 - ImageNet encoder weights are downloaded by torchvision only when a training run starts from scratch.
-- Saved checkpoints (`models/<run_id>.pt`) hold the full model, so `Predictor` must build the network **without** downloading weights. This keeps the app working offline (S4-07).
+- Saved checkpoints (`models/<run_id>.pt`) are a plain dict: `arch`, `state_dict`, `imgsz`, `threshold`, `epoch`, `config`. `Predictor` builds the network with `weights=None` and loads every weight from the file, so it never downloads anything and the app works offline (S4-07).
 
 ### Prediction format and mapping to INTERFACES C5
-TODO(Rith): `predict_proba` returns the float32 lane probability resized to the input image; `predict` = probability ≥ threshold.
+`src/infer.py`: letterbox the input to 640×360 (`src.masks.letterbox`), preprocess, run the model, sigmoid, crop the padding away, resize back to the input size. `predict_proba` returns that float32 HxW map; `predict` = probability ≥ threshold as uint8 {0,1}.
 
 ---
 
