@@ -1,4 +1,4 @@
-"""Predictor wrapping the trained model (C5).
+"""Predictor wrapping the trained model (C5): U-Net checkpoint (main) or YOLO26n-Sem weights (comparison), D14.
 
 Owner: Rith — card S1-02. Contracts: docs/INTERFACES.md.
 Skeleton only: implementation is the owner's work.
@@ -17,5 +17,5 @@ class Predictor:
         raise NotImplementedError("TODO(Rith, S1-02)")
 
     def predict_proba(self, img_bgr: np.ndarray) -> np.ndarray | None:
-        """Return float32 HxW lane probability only if the native API exposes it, else None."""
+        """Return float32 HxW lane probability (U-Net), or None for YOLO26n-Sem, which gives a class map only."""
         raise NotImplementedError("TODO(Rith, S1-02)")

@@ -14,7 +14,7 @@ All five people are members of the team. Each member owns the implementation, te
 
 | Member | Start with | Uses |
 |---|---|---|
-| Rith | [S1-01] repo/contracts review, then [S1-02] YOLO26n-Sem environment + pretrained inference (by 23 Dec) | `samples/`, `configs/baseline.yaml` |
+| Rith | [S1-01] repo/contracts review, then [S1-02] U-Net + ResNet-18 training setup; YOLO26n-Sem comparison check | `samples/`, `configs/baseline.yaml` |
 | Seyla | [S1-04] dataset audit (BDD100K lane labels, CULane subset) | `docs/DATASETS.md` |
 | Phayuk | [S1-06] data policy + `letterbox`/`render_mask` (by 26 Dec), [S1-07] enhancement | `samples/annotations.jsonl` |
 | Phak | [S1-08] metrics with tests | synthetic masks in `samples/` |
