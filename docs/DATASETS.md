@@ -11,6 +11,19 @@ Verified the ZIP file listings in the team Drive folder `Lane Detection` and sam
 | `leftImg8bit_demoVideo.zip` | 6.50 GB | 2,899 PNG frames for qualitative demos. |
 | `leftImg8bit_trainval_foggyDBF.zip` | 20.31 GB | 10,425 PNGs across three simulated fog densities for qualitative demos. |
 
+## Status (2026-12-20)
+- **Acquired:** BDD100K and CULane, stored in the team's shared Google Drive (link shared privately, never in Git). Do not download them again.
+- **Not yet verified (S1-04):** Drive access for every member, directory structure, lane-annotation availability and completeness, file integrity, condition labels.
+
+## Data each member needs locally
+| Member | Needs | Not needed |
+|---|---|---|
+| Rith | `samples/` first; the ≈200-image pilot set (S1-05, 27 Dec); the full processed dataset on the RTX 3090 (S2) | Raw datasets on the Mac |
+| Seyla | Raw BDD100K and CULane annotations, the raw image subsets being converted, space for conversion and validation outputs | Cityscapes |
+| Phayuk | Representative road images under each condition with their lane annotations, for mask rendering and enhancement work | Full datasets |
+| Phak | Synthetic masks for metric tests; the labelled validation split; the held-out test split only in S4-05 (from 15 Jan) | Raw datasets |
+| Thorn | `samples/`, representative demo images, `MockPredictor`; the final trained model when released | Raw datasets, training data |
+
 ## BDD100K
 
 - **Packages.** The 100K Images release contains a keyframe per video. For this Drive copy, use the 100K still-image tree and the train/validation JSONs under `bdd100k_labels_release/bdd100k/labels/`. The publisher also offers a standalone Lane Marking package with `lane_train.json` and `lane_val.json` for a fresh download. [Official download documentation](https://github.com/bdd100k/bdd100k/blob/master/doc/source/download.rst)

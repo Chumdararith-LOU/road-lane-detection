@@ -18,7 +18,7 @@ Statuses: Backlog · Ready · In Progress · In Review · Blocked · Done. Use *
 **No direct pushes to `main`. No force-push.**
 
 ## Coding standards
-- Python 3.11+ (setup verified on 3.12), PEP 8.
+- Python 3.12 (3.11 minimum), PEP 8. Set up the environment as in the README (Conda `environment.yml`, or a venv without Conda).
 - Type hints and docstrings on every interface function in `docs/INTERFACES.md`.
 - No absolute paths in code; read them from `configs/local.yaml` (copy `configs/local.example.yaml`).
 - Never commit data, masks, weights, `.env` or `configs/local.yaml`.

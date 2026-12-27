@@ -35,6 +35,16 @@ def test_manifest_files_and_masks():
 def test_data_yaml():
     d = yaml.safe_load(open(S / "data.yaml"))
     assert d["names"] == {0: "background", 1: "lane"} and d["masks_dir"] == "masks"
+    assert "path" not in d, "omit path: so Ultralytics resolves splits next to data.yaml (D13)"
+
+
+def test_data_yaml_resolves_from_any_cwd(tmp_path, monkeypatch):
+    utils = __import__("pytest").importorskip("ultralytics.data.utils")
+    monkeypatch.chdir(tmp_path)  # anywhere but the repo root
+    d = utils.check_det_dataset(str(S / "data.yaml"))
+    assert pathlib.Path(d["path"]) == S
+    for split in ("train", "val", "test"):
+        assert pathlib.Path(d[split]) == S / "images" / split
 
 
 def test_annotations_jsonl():

@@ -1,5 +1,9 @@
 # Copy to configs/local.yaml (gitignored) and edit for your machine.
-raw_data_root: /path/to/raw          # BDD100K, CULane, Cityscapes downloads
-processed_root: data/processed       # output of build_dataset (C2)
+# Never commit real paths, Google Drive links or credentials.
+raw_data_root: /path/to/raw          # your LOCAL copy of the subsets you need (copied from the team Google Drive)
+bdd100k_dir: bdd100k                 # relative to raw_data_root
+culane_dir: culane                   # relative to raw_data_root
+cityscapes_dir: cityscapes           # qualitative demo images only (no lane labels)
+processed_root: data/processed       # output of build_dataset (INTERFACES C2)
 models_dir: models                   # local weights, never committed
-device: cpu                          # cpu | mps | 0 (CUDA GPU index)
+device: cpu                          # cpu | mps (Mac) | 0 (CUDA GPU index, RTX 3090)
