@@ -1,0 +1,6 @@
+group_type,group,n_images,low_n,lane_iou,dice,precision,recall,latency_ms_mean,latency_ms_p95
+all,all,1,1,0.0080,0.0159,0.0200,0.0131,0.0170,0.0170
+source,synthetic,1,1,0.0080,0.0159,0.0200,0.0131,0.0170,0.0170
+time,dawn_dusk,1,1,0.0080,0.0159,0.0200,0.0131,0.0170,0.0170
+weather,rain,1,1,0.0080,0.0159,0.0200,0.0131,0.0170,0.0170
+has_lanes,1,1,1,0.0080,0.0159,0.0200,0.0131,0.0170,0.0170
