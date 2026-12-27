@@ -35,6 +35,9 @@ ReLU inside the network. One output channel: a lane logit per pixel. Sigmoid tur
 - ImageNet encoder weights are downloaded by torchvision only when a training run starts from scratch.
 - Saved checkpoints (`models/<run_id>.pt`) are a plain dict: `arch`, `state_dict`, `imgsz`, `threshold`, `epoch`, `config`. `Predictor` builds the network with `weights=None` and loads every weight from the file, so it never downloads anything and the app works offline (S4-07).
 
+### Checks
+- 2026-12-27, RTX 3090, `samples/` (4 train, 1 val synthetic images), ImageNet encoder, batch 4, 30 epochs (1 step per epoch): train loss 1.56 → 1.27, val lane IoU 0 → 0.90 (best, epoch 22). `Predictor` returns a 360×640 uint8 {0,1} mask and a float32 probability. This only shows that the pipeline learns; synthetic results say nothing about real roads.
+
 ### Prediction format and mapping to INTERFACES C5
 `src/infer.py`: letterbox the input to 640×360 (`src.masks.letterbox`), preprocess, run the model, sigmoid, crop the padding away, resize back to the input size. `predict_proba` returns that float32 HxW map; `predict` = probability ≥ threshold as uint8 {0,1}.
 
@@ -46,6 +49,8 @@ Verified in the installed source (Ultralytics 8.4.250, 2026-12-20):
 - Dataset: PNG class-index masks found by swapping `images/` for `masks_dir`; 255 = ignore.
 - With 2 classes (`background`, `lane`) the loss is cross-entropy with `ignore_index=255` plus Dice, which also skips 255. With 1 class it would switch to BCE, so keep 2 classes.
 - Prediction: `result.semantic_mask.data` is an argmax class map already resized to the original image. There are no probabilities, so `predict_proba` returns None (D12).
+
+Checked on the RTX 3090 (2026-12-27): `configs/yolo26n-sem.yaml` trains on `samples/` through `src.train`, and `Predictor` loads the result (`predict` gives a 0/1 mask at the input size, `predict_proba` gives None). YOLO26n-sem (fused): 73 layers, 1,625,612 parameters, 4.3 GFLOPs.
 
 TODO(Rith): backbone/neck/head summary, normalisation and defaults, and whether a 640×360 training image is padded to a square (and with which mask value).
 
