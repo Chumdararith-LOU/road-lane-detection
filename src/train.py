@@ -23,6 +23,7 @@ from src.unet import ARCH, UNetResNet18, preprocess
 
 COLUMNS = ["epoch", "train_loss", "val_loss", "val_lane_iou", "val_dice", "lr"]
 IGNORE = 255
+THIRD_PARTY_LOGGERS = {"clearml", "comet", "dvc", "mlflow", "raytune", "tensorboard", "wb"}  # Ultralytics callback modules
 
 
 def torch_device(device: str) -> str:
@@ -164,8 +165,16 @@ def train_yolo(cfg: dict, output_root: Path) -> Path:
     """Comparison run through Ultralytics' native semantic task; weights copied to models/<run_id>.pt."""
     from ultralytics import YOLO
 
+    def local_logging_only(trainer) -> None:
+        # Shared envs may enable MLflow/W&B/etc. (e.g. an MLflow server that is not running); keep runs local.
+        for event in list(trainer.callbacks):
+            trainer.callbacks[event] = [f for f in trainer.callbacks[event]
+                                        if f.__module__.rsplit(".", 1)[-1] not in THIRD_PARTY_LOGGERS]
+
     keys = ("data", "epochs", "imgsz", "batch", "lr0", "optimizer", "seed")
-    results = YOLO(cfg["model"]).train(
+    model = YOLO(cfg["model"])
+    model.add_callback("on_pretrain_routine_start", local_logging_only)
+    results = model.train(
         **{k: cfg[k] for k in keys if k in cfg}, device=cfg["device"],
         project=str((output_root / "results" / "runs").resolve()), name=cfg["run_id"], exist_ok=True,
     )
