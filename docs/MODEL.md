@@ -38,6 +38,12 @@ ReLU inside the network. One output channel: a lane logit per pixel. Sigmoid tur
 ### Checks
 - 2026-12-27, RTX 3090, `samples/` (4 train, 1 val synthetic images), ImageNet encoder, batch 4, 30 epochs (1 step per epoch): train loss 1.56 → 1.27, val lane IoU 0 → 0.90 (best, epoch 22). `Predictor` returns a 360×640 uint8 {0,1} mask and a float32 probability. This only shows that the pipeline learns; synthetic results say nothing about real roads.
 
+- 2026-12-27, RTX 3090, first real photos (`unet-5k`): 4,390 train and 610 validation photos, half BDD100K and half CULane, from the S1-05 5,000-frame cleaning selection (upstream train/val splits, no test photos). `configs/baseline.yaml` unchanged, ImageNet encoder, about 45 s per epoch.
+  - Best val lane IoU **0.290** at epoch 21 (0.283 at epoch 40). Lowest val loss 0.683 at epoch 13.
+  - Train loss kept falling (1.10 → 0.14) while val loss stayed near 0.70: the model overfits.
+  - Causes are not yet tested. To check in S3: thin lane masks, training set size, light augmentation, different lane marking rules in BDD100K and CULane.
+  - This is a pipeline check, not the baseline result (S2-01). The photos were prepared with one-off scripts that are not in the repo, so the run cannot be reproduced from the repo alone.
+
 ### Prediction format and mapping to INTERFACES C5
 `src/infer.py`: letterbox the input to 640×360 (`src.masks.letterbox`), preprocess, run the model, sigmoid, crop the padding away, resize back to the input size. `predict_proba` returns that float32 HxW map; `predict` = probability ≥ threshold as uint8 {0,1}.
 
@@ -52,7 +58,18 @@ Verified in the installed source (Ultralytics 8.4.250, 2026-12-20):
 
 Checked on the RTX 3090 (2026-12-27): `configs/yolo26n-sem.yaml` trains on `samples/` through `src.train`, and `Predictor` loads the result (`predict` gives a 0/1 mask at the input size, `predict_proba` gives None). YOLO26n-sem (fused): 73 layers, 1,625,612 parameters, 4.3 GFLOPs.
 
-TODO(Rith): backbone/neck/head summary, normalisation and defaults, and whether a 640×360 training image is padded to a square (and with which mask value).
+### Architecture
+From `yolo26-sem.yaml`, scale `n`:
+- **Backbone:** strided 3×3 convolutions down to 1/32 size with `C3k2` blocks between them, then `SPPF` (pooling at several sizes) and `C2PSA` (attention).
+- **Neck:** upsample and concatenate with the 1/16 backbone features, then with the 1/8 features (`C3k2` after each).
+- **Head** (`SemanticSegment`): a 3×3 convolution and a 1×1 convolution giving one score per class at 1/8 size. A second head on the 1/16 features is used only in training.
+
+### Input, normalisation and defaults
+Checked by running one epoch on `samples/` (Mac, Ultralytics 8.4.250; the RTX 3090 has 8.4.59 and was not probed):
+- Pixels are scaled to [0,1], without ImageNet mean/std.
+- **Training batches are 640×640**, not 640×360, because of mosaic and scaling augmentation. **Validation batches are 384×640**. Mask values stay 0, 1 and 255 (ignore).
+- `optimizer: auto` **ignores `lr0`** and picks the optimiser and learning rate from the run length. The `samples/` run used AdamW, lr 0.0017. Read the training log for the real values.
+- Default augmentation is much stronger than the U-Net's: mosaic (off for the last 10 epochs), scale ±50%, translate, horizontal flip and HSV colour jitter. State this difference in the comparison.
 
 ---
 
