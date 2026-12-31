@@ -40,6 +40,14 @@ DEFAULT_THRESHOLD = 0.5
 
 
 @st.cache_resource
+def get_predictor(weights: str, device: str):
+    """Load a trained model once."""
+    from src.infer import Predictor
+
+    return Predictor(weights, device=device)
+
+
+@st.cache_resource
 def get_mock_predictor(device: str = "cpu") -> MockPredictor:
     """Create and cache the Sprint-1 MockPredictor instance."""
     return MockPredictor(device=device)
@@ -121,7 +129,7 @@ def main() -> None:
     """Render the Road Lane Detection Streamlit application."""
     st.set_page_config(page_title="Road Lane Detection", layout="wide")
     st.title("Road Lane Detection Under Varying Conditions")
-    st.caption("Offline semantic lane-segmentation workspace (Sprint 1 shell using MockPredictor).")
+    st.caption("Offline semantic lane-segmentation workspace (pick a trained model in the sidebar).")
 
     local_cfg = load_local_config()
     try:
@@ -134,12 +142,11 @@ def main() -> None:
     method, params = render_enhancement_controls()
 
     st.sidebar.subheader("3. Model & Overlay")
-    st.sidebar.selectbox(
-        "Model backend",
-        options=["MockPredictor (S1 shell)"],
-        index=0,
+    local_models = REPO_ROOT / str(local_cfg.get("models_dir", "models"))
+    weights = st.sidebar.selectbox(
+        "Model",
+        options=["MockPredictor (no real model)", *sorted(p.name for p in local_models.glob("*.pt"))],
         key="model_backend",
-        help="Real trained Predictor integrates in Sprint 2/3.",
     )
     overlay_alpha = st.sidebar.slider(
         "Overlay opacity", min_value=0.1, max_value=0.9, value=0.45, step=0.05, key="overlay_alpha"
@@ -150,7 +157,11 @@ def main() -> None:
         st.info("Upload a driving image from the sidebar or switch to a synthetic sample to preview.")
         return
 
-    predictor = get_mock_predictor(device=str(local_cfg.get("device", "cpu")))
+    device = str(local_cfg.get("device", "cpu"))
+    if weights.endswith(".pt"):
+        predictor = get_predictor(str(local_models / weights), device)
+    else:
+        predictor = get_mock_predictor(device=device)
     threshold = float(st.session_state.get("confidence_threshold", DEFAULT_THRESHOLD))
 
     result = run_inference_pipeline(
