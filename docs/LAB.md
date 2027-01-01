@@ -22,8 +22,20 @@ All rows use the same 610 validation photos (250 BDD100K, 360 CULane).
 - **Photos with no labelled lane (61):** the U-Net marks lanes on at least some of them.
 - **Limits of the enhancement no-go:** default settings only, and the model never trained on processed photos. Rain, fog and snow groups have under 50 photos.
 
+## Driver test (different check set, do not compare with the table above)
+
+2027-01-01. Check clip `05170856_0724` (180 CULane photos) plus the 250 BDD100K photos. The other driver_23 clip (`05170838_0718`, 180 photos) moved into training (`tools/driver_test_split.py`).
+
+| Model | Lane IoU: all / BDD100K / CULane clip |
+|---|---|
+| `unet-5k` | 0.375 / 0.504 / 0.252 |
+| `driver-test` (180 more driver_23 photos in training) | 0.381 / 0.497 / 0.298 |
+
+**Verdict: small gain, below the bar.** CULane rose 0.046; the bar was 0.05. One run, and both clips are from the same driver, so this does not show that a new driver helps. CULane stays well below BDD100K.
+
 ## To try
-- Next: more CULane drivers, about 15,000 photos (guess: one training driver is why CULane is weak)
+- Next: about 2,000 photos from a new CULane driver (driver_182) in training, checked on both driver_23 clips (to beat: 0.192)
+- The 15,000 list adds no CULane training driver (driver_161 only)
 - Training on enhanced photos
 - Mask line thickness, input size, augmentation, loss, bigger encoder, YOLO26n-Sem
 
