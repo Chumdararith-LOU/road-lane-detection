@@ -76,7 +76,7 @@ def main():
         wr.writerow(["image_id", "split", "source", "sequence_id", "time", "weather", "has_lanes", "label_status",
                      "raw_category", "orig_w", "orig_h", "scale", "pad_x", "pad_y"])
         wr.writerows(rows)
-    (OUT / "data.yaml").write_text("path: samples\ntrain: images/train\nval: images/val\ntest: images/test\n"
+    (OUT / "data.yaml").write_text("train: images/train\nval: images/val\ntest: images/test\n"
                                    "masks_dir: masks\nnames:\n  0: background\n  1: lane\n")
 
 

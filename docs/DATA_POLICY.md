@@ -16,3 +16,13 @@
 | Splits | Grouped by `sequence_id` (video or clip), so no sequence appears in two splits. Target subset is about 12k train / 1.5k val / 1.5k test |
 | Oversampling | Night, dawn/dusk and adverse-weather images may be repeated in `train_oversampled.txt` only |
 | Licences | No source allows redistribution. Keep data out of Git and share processed subsets privately inside the team only |
+
+## Storage and distribution (approved by Rith, D11)
+- **Google Drive** is the shared raw storage for BDD100K and CULane (already acquired). **GitHub** holds code and docs only.
+- Flow: Google Drive → selected local raw subset → conversion (annotations.jsonl, C1) → validation → mask rendering → processed dataset (C2) → training and evaluation.
+- Preserve the original raw datasets. Never modify, move or delete files in the shared Drive folders. Work on local copies.
+- Never commit datasets, masks, weights, private Google Drive links or credentials.
+- Nobody has to download the full datasets. Each member copies only the subset their card needs (see DATASETS.md).
+- Paths come from `configs/local.yaml` (gitignored; template `configs/local.example.yaml`). No machine-specific paths in code or committed files.
+- Subsets are reproducible: the selection is recorded as file lists/manifests (C3) with the source, original path and annotation provenance of every image, not re-picked by hand.
+- Train, validation and test never share a recording sequence (`sequence_id`).

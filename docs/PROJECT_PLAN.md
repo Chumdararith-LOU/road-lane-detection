@@ -13,8 +13,8 @@ Approved 2026-12-20. Live progress lives in the GitHub Project "Road Lane Detect
   5. Submission of slides, source code and app, **without the dataset**.
 
   Presentations are on 25 and 27 Jan 2027: 10 min plus 10 min Q&A.
-- **Primary model:** official Ultralytics **YOLO26n-Sem** (`yolo26n-sem.pt`, task `semantic`). Docs: https://docs.ultralytics.com/tasks/semantic/ and https://docs.ultralytics.com/datasets/semantic/. Its real architecture, activation, loss and output format must be inspected and documented in card S1-02. Do not assume anything about them.
-- **Fallback model:** U-Net with a ResNet-18 encoder. It is used only if YOLO26-Sem hits a demonstrated blocker, and the decision is made early in S1.
+- **Main baseline model (D14, 26 Dec):** **U-Net with a ResNet-18 encoder** (PyTorch + torchvision). Its real architecture, activation, loss and output format are documented in card S1-02.
+- **Comparison model:** official Ultralytics **YOLO26n-Sem** (`yolo26n-sem.pt`, task `semantic`), trained on the same data and splits. Docs: https://docs.ultralytics.com/tasks/semantic/ and https://docs.ultralytics.com/datasets/semantic/.
 - **Optional classical baseline:** Canny + Hough Transform. A second deep-learning architecture is not mandatory.
 - **Data sources:**
   - BDD100K lane labels and CULane (subset) are the primary sources.
@@ -44,7 +44,7 @@ A ⚠ means no supplied lesson covers the item yet. Image Processing slides are 
 | A3 | Image quality enhancement (CLAHE, gamma, noise reduction, filters, histograms) | ⚠ IP slides | S1-07, S2-04, S3-04 |
 | A4 | CNN lane segmentation (encoder/decoder, convolution, pooling, skip connections, upsampling, output activation) | Intro p9, p23 ⚠ | S1-02, S2-01 |
 | A5 | Feature extraction | L4 p7, p9 | S1-02, S4-01 |
-| A6 | Activation and loss functions (as actually implemented by YOLO26-Sem) | L5 p8 (cost function) ⚠ | S1-02, S4-01 |
+| A6 | Activation and loss functions (as actually implemented in our U-Net, compared with YOLO26-Sem) | L5 p8 (cost function) ⚠ | S1-02, S4-01 |
 | A7 | Backpropagation and optimisation | L5 p9–16, p11, p18–19 | S2-01, S4-01 |
 | A8 | Input normalisation | L4 p10 | S1-02 |
 | A9 | Hyperparameter experiments | L5 p20–23 | S3-01, S3-06 |
@@ -60,7 +60,7 @@ A ⚠ means no supplied lesson covers the item yet. Image Processing slides are 
 
 | Sprint | Dates | Goal | Internal deadline |
 |---|---|---|---|
-| S1 | Mon 21 Dec – Thu 31 Dec 2026 | Each module works on its own using synthetic, sample or mock data. YOLO26-Sem validated early. Real data converted | 31 Dec: core modules work individually |
+| S1 | Mon 21 Dec – Thu 31 Dec 2026 | Each module works on its own using synthetic, sample or mock data. U-Net baseline and YOLO26-Sem validated early. Real data converted | 31 Dec: core modules work individually |
 | S2 | Fri 1 Jan – Thu 7 Jan 2027 | Real data runs through the whole chain. First full baseline trained and evaluated on **validation** | 7 Jan: first trained baseline |
 | S3 | Fri 8 Jan – Thu 14 Jan | Experiments, enhancement study, integrated app | 14 Jan: feature freeze + integrated app |
 | S4 | Fri 15 Jan – Wed 20 Jan | Freeze, one final test evaluation, slides, release, submission. **No new models or features.** | 17 Jan: final experiments and evaluation done. 18 Jan: code freeze and release candidate. 19 Jan 17:00: internal submission. 20 Jan: emergency buffer only |
@@ -74,7 +74,7 @@ S1-02 milestones (early technical validation):
 | 28 Dec | Small real-data training verified (if data access allows) |
 | 31 Dec | Complete training pipeline operational |
 
-If YOLO26-Sem hits a major blocker, decide on the fallback immediately. Do not wait for 31 Dec.
+If the U-Net hits a major blocker, raise it immediately. Do not wait for 31 Dec.
 
 ## 4. Meetings
 
@@ -92,7 +92,7 @@ Common to all meetings:
 | Date | Meeting | Duration | Focus | Expected outcome |
 |---|---|---|---|---|
 | Mon 21 Dec 2026 | Project kickoff | 60 min | Walk through plan and contracts, demo the Git workflow, data access, each member picks their first card | All S1 cards Ready or In Progress. Everyone has cloned the repo and run `pytest` |
-| Thu 24 Dec 2026 | Initial progress review | 45 min | YOLO26-Sem environment and pretrained inference (23 Dec milestone); dataset audit; first enhancement images; app shell | Subset sizes approved. Pilot data plan confirmed |
+| Thu 24 Dec 2026 | Initial progress review | 45 min | Training environment verified (23 Dec milestone); dataset audit; first enhancement images; app shell | Subset sizes approved. Pilot data plan confirmed |
 | Thu 31 Dec 2026 | Sprint 1 review | 60 min | Every module demoed on its own. Training pipeline operational. Lecturer answers (S1-03) | 31 Dec deadline met, or a recovery plan. S2 cards Ready |
 | Thu 7 Jan 2027 | Sprint 2 review | 60 min | Baseline loss curves; validation metrics with sample counts; enhancement in the app; pipeline with the real model | Baseline accepted. Experiment plan agreed |
 | Thu 14 Jan 2027 | Sprint 3 review + feature freeze | 60 min | Integrated app; experiment table; enhancement comparison; validation error gallery | Feature freeze declared. Final configuration chosen on validation |
@@ -137,11 +137,11 @@ In Q&A, each member answers for their own modules.
 
 
 ## Model training strategy
-- Primary: official Ultralytics YOLO26n-Sem (`yolo26n-sem.pt`, task `semantic`), fine-tuned on our binary lane masks (0 background, 1 lane, 255 ignore).
+- Main baseline (D14): U-Net with a ResNet-18 encoder, trained on our binary lane masks (0 background, 1 lane, 255 ignore). Comparison: YOLO26n-Sem (`yolo26n-sem.pt`, task `semantic`) on the same data.
 - Early validation milestones in S1-02 (23/25/28/31 Dec). The real architecture, activation, loss and output are documented in docs/MODEL.md after inspection — not assumed.
 - Start with one simple reproducible baseline (S2-01), then 4–6 planned hyperparameter runs (S3-01) chosen on validation only.
 - Prototypes on Colab/CPU with small subsets; full runs only on Rith's RTX 3090 (WSL2). Configs in `configs/`, run folders in `results/runs/`, weights in `models/` (not in Git).
-- Fallback: U-Net with ResNet-18 encoder, only after a demonstrated blocker. Optional classical baseline: Canny + Hough. A second deep model is not mandatory.
+- YOLO26n-Sem gets one comparison configuration (S3-01) and is compared with the U-Net on validation (S3-06). Optional classical baseline: Canny + Hough.
 
 ## Evaluation strategy
 - Primary metric: lane-class IoU; also Dice/F1, precision, recall (micro-averaged from summed TP/FP/FN, ignore = 255), inference latency (mean, p95), training/validation loss curves.

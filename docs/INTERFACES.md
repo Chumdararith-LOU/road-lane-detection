@@ -21,7 +21,7 @@ data/processed/
   train_oversampled.txt                      optional training list (repeats allowed); never used for val/test
 Mask values: 0 = background, 1 = lane marking, 255 = ignore (letterbox padding only).
 data.yaml:
-  path: <absolute path to data/processed>
+  # no `path:` key: Ultralytics then resolves the splits next to this data.yaml, from any working folder (D13)
   train: images/train          # or train_oversampled.txt
   val: images/val
   test: images/test
@@ -43,13 +43,21 @@ histogram(img_bgr) -> dict[str, np.ndarray]   # channel name -> 256-bin counts
 ## C5. Model (Rith)
 Predictor(weights_path: str, device: str = "cpu", imgsz: int = 640)
 Predictor.predict(img_bgr) -> np.ndarray   # uint8 HxW class map {0,1}, same size as the input image
-Predictor.predict_proba(img_bgr) -> np.ndarray | None   # float32 HxW lane probability ONLY if the native API exposes it
+Predictor.predict_proba(img_bgr) -> np.ndarray | None   # float32 HxW lane probability ONLY if the model exposes it
+Main model (D14): U-Net + ResNet-18. predict_proba returns the lane probability (same size as the input) and
+predict(img) == (predict_proba(img) >= 0.5). The app and pipeline use the U-Net Predictor.
+Comparison model: YOLO26n-Sem, loaded by the same Predictor class from its .pt weights.
+For YOLO26n-Sem only: native Ultralytics 8.4.250 returns a class map only: `result.semantic_mask.data` is the per-pixel argmax,
+already resized to the input image. It gives no probabilities, so `predict_proba` returns None unless S1-02 documents
+a supported way to read the raw logits (D12). Callers must handle None.
 MockPredictor (src/mock.py) has the same methods and is used until a real model exists.
 
 ## C6. Pipeline (Seyla)
 run(img_bgr, method, params, predictor, threshold=0.5) -> dict with keys:
   "enhanced": np.ndarray, "mask": np.ndarray uint8 {0,1}, "overlay": np.ndarray BGR,
   "prob": np.ndarray | None, "timings_ms": {"enhance": float, "inference": float, "post": float, "total": float}
+`threshold` is applied only when predictor.predict_proba() returns an array. When it returns None, "mask" comes from
+predict(), "prob" is None, and the app hides or disables the confidence-threshold control (D12).
 
 ## C7. Metrics (Phak)
 confusion(pred, gt, ignore=255) -> (tp, fp, fn)      # lane class = 1; pixels where gt == 255 are excluded
@@ -65,8 +73,10 @@ group_type,group,n_images,low_n,lane_iou,dice,precision,recall,latency_ms_mean,l
 - low_n = 1 when n_images < 50: such results are indicative only; do not draw strong conclusions.
 
 ## C9. Training runs
-configs/<run_id>.yaml (Ultralytics train arguments + run_id + notes)
-results/runs/<run_id>/  Ultralytics run folder, including its results.csv (loss curves come from here)
+configs/<run_id>.yaml (run_id, model: unet_resnet18 | yolo26n-sem.pt, training arguments, notes)
+results/runs/<run_id>/results.csv  loss curves come from here:
+  U-Net runs (src/train.py): epoch,train_loss,val_loss,val_lane_iou,val_dice,lr
+  YOLO26n-Sem runs: the Ultralytics run folder and its own results.csv columns
 models/<run_id>.pt      local only (gitignored); final weights published as a GitHub Release asset
 
 ## C10. Experiment log — results/experiments.csv (maintained by Phak from S2)

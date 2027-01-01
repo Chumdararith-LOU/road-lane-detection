@@ -1,0 +1,12 @@
+# Comparison run: Ultralytics YOLO26n-Sem (owner: Rith, D14). Same data and splits as the U-Net baseline.
+# Keys passed to Ultralytics train(): data, epochs, imgsz, batch, lr0, optimizer, seed. Ultralytics defaults; tuned in S3-01.
+run_id: yolo26n-sem
+model: yolo26n-sem.pt
+data: data/processed/data.yaml
+imgsz: 640
+epochs: 40
+batch: 16
+lr0: 0.01
+optimizer: auto
+seed: 0
+notes: "Comparison model (D14)"
