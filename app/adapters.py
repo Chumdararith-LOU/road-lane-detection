@@ -1,7 +1,6 @@
 """Pure-Python adapters and image helpers for the Streamlit application.
 
-This module isolates UI helpers and temporary Sprint-1 fallbacks inside ``app/``
-so teammates' ``src/`` modules can evolve independently without merge conflicts.
+This module adapts the shared pipeline for the Streamlit UI.
 All array-processing interfaces expect and return OpenCV BGR uint8 images
 unless explicitly noted (docs/INTERFACES.md C4, C5, C6).
 """
@@ -9,12 +8,14 @@ unless explicitly noted (docs/INTERFACES.md C4, C5, C6).
 from __future__ import annotations
 
 import pathlib
-import time
 from typing import Any
 
 import cv2
 import numpy as np
 import yaml
+
+from src import pipeline
+from src.pipeline import build_overlay
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 DEFAULT_SAMPLES_DIR = REPO_ROOT / "samples"
@@ -88,40 +89,12 @@ def mask_to_display(mask: np.ndarray) -> np.ndarray:
     return vis
 
 
-def build_overlay(
-    img_bgr: np.ndarray,
-    mask: np.ndarray,
-    color_bgr: tuple[int, int, int] = (80, 230, 80),
-    alpha: float = 0.45,
-) -> np.ndarray:
-    """Blend lane pixels (mask == 1) over a BGR image without mutating the input."""
-    overlay = img_bgr.copy()
-    lane_pixels = mask == 1
-    if not np.any(lane_pixels):
-        return overlay
-    blended = overlay.copy()
-    blended[lane_pixels] = color_bgr
-    return cv2.addWeighted(blended, alpha, overlay, 1.0 - alpha, 0.0)
-
-
 def encode_png_bytes(image: np.ndarray) -> bytes:
     """Encode a BGR or single-channel uint8 image as PNG bytes in memory."""
     ok, encoded = cv2.imencode(".png", image)
     if not ok:
         raise ValueError("Failed to encode image to PNG.")
     return encoded.tobytes()
-
-
-def _try_enhance(img_bgr: np.ndarray, method: str, params: dict[str, Any]) -> tuple[np.ndarray, bool]:
-    """Call src.enhance.enhance when implemented, else return a clean copy."""
-    try:
-        from src.enhance import enhance
-    except ImportError:
-        return img_bgr.copy(), False
-    try:
-        return enhance(img_bgr, method=method, **params), True
-    except NotImplementedError:
-        return img_bgr.copy(), False
 
 
 def _try_histogram(img_bgr: np.ndarray) -> tuple[dict[str, np.ndarray] | None, bool]:
@@ -140,63 +113,29 @@ def run_inference_pipeline(
     img_bgr: np.ndarray,
     method: str,
     params: dict[str, Any],
-    predictor: Any,
+    predictor: pipeline.LanePredictor,
     threshold: float = 0.5,
-    overlay_alpha: float = 0.45,
+    overlay_alpha: float = pipeline.DEFAULT_OVERLAY_ALPHA,
 ) -> dict[str, Any]:
-    """Run C6 pipeline.run if implemented, otherwise use the Sprint-1 app fallback.
+    """Run the shared C6 pipeline and add UI metadata.
 
     Returns the C6 keys (``enhanced``, ``mask``, ``overlay``, ``prob``, ``timings_ms``)
     plus UI metadata (``enhance_available``, ``histogram``, ``histogram_available``,
     ``pipeline_source``).
     """
+    enhance_ok = True
     try:
-        from src.pipeline import run as shared_run
-        result = shared_run(img_bgr, method, params, predictor, threshold=threshold)
-        hist, hist_ok = _try_histogram(result["enhanced"])
-        return {
-            **result,
-            "enhance_available": True,
-            "histogram": hist,
-            "histogram_available": hist_ok,
-            "pipeline_source": "src.pipeline.run",
-        }
-    except (ImportError, NotImplementedError):
-        pass
-
-    t_start = time.perf_counter()
-
-    t_enh_start = time.perf_counter()
-    enhanced, enhance_ok = _try_enhance(img_bgr, method, params)
-    enhance_ms = (time.perf_counter() - t_enh_start) * 1000.0
-
-    t_inf_start = time.perf_counter()
-    prob = predictor.predict_proba(enhanced)
-    if prob is not None:
-        mask = (prob >= threshold).astype(np.uint8)
-    else:
-        mask = predictor.predict(enhanced).astype(np.uint8, copy=False)
-    inference_ms = (time.perf_counter() - t_inf_start) * 1000.0
-
-    t_post_start = time.perf_counter()
-    overlay = build_overlay(enhanced, mask, alpha=overlay_alpha)
-    hist, hist_ok = _try_histogram(enhanced)
-    post_ms = (time.perf_counter() - t_post_start) * 1000.0
-
-    total_ms = (time.perf_counter() - t_start) * 1000.0
+        result = pipeline.run(img_bgr, method, params, predictor, threshold=threshold)
+    except pipeline.EnhancementUnavailable:
+        result = pipeline.run(img_bgr, "none", {}, predictor, threshold=threshold)
+        enhance_ok = False
+    if overlay_alpha != pipeline.DEFAULT_OVERLAY_ALPHA:
+        result["overlay"] = build_overlay(result["enhanced"], result["mask"], alpha=overlay_alpha)
+    hist, hist_ok = _try_histogram(result["enhanced"])
     return {
-        "enhanced": enhanced,
-        "mask": mask,
-        "overlay": overlay,
-        "prob": prob,
-        "timings_ms": {
-            "enhance": enhance_ms,
-            "inference": inference_ms,
-            "post": post_ms,
-            "total": total_ms,
-        },
+        **result,
         "enhance_available": enhance_ok,
         "histogram": hist,
         "histogram_available": hist_ok,
-        "pipeline_source": "app_shell_fallback",
+        "pipeline_source": "src.pipeline.run",
     }
