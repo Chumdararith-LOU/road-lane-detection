@@ -44,8 +44,19 @@ All rows use the same 610 validation photos (250 BDD100K, 360 CULane).
 
 **Verdict: go.** CULane rose 0.100, twice the 0.05 bar; BDD100K about the same. Best model so far. One run, and driver and photo count changed together, so this does not show which of the two helped. **For the team:** the official photo list should include driver_182 in training.
 
+## Augmentation (same 610 check photos, same 6,390 training photos)
+
+2027-01-02. Random zoom 0.8-1.25, shift 10% and tilt 5 degrees on training photos (`configs/aug-geo.yaml`).
+
+| Model | Lane IoU: all / BDD100K / CULane |
+|---|---|
+| `driver182` (before) | 0.352 / 0.496 / 0.292 |
+| `aug-geo` | 0.383 / 0.482 / 0.343 |
+
+**Verdict: go.** All rose 0.031 (bar 0.02) and CULane 0.051. BDD100K fell 0.014 (night 0.506 to 0.488), worth watching. Best round was 14 of 40 and later rounds were slightly lower, so a longer run is not needed. One run; default ranges only. **For the team:** turn this on in the official training.
+
 ## To try
-- Next: stronger augmentation (brightness, size, position), to reduce overfitting
+- Next: YOLO26n-Sem on the same data, to compare with the U-Net
 - The 15,000 list adds no CULane training driver (driver_161 only)
 - Training on enhanced photos
 - Mask line thickness, input size, augmentation, loss, bigger encoder, YOLO26n-Sem
