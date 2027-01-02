@@ -33,8 +33,19 @@ All rows use the same 610 validation photos (250 BDD100K, 360 CULane).
 
 **Verdict: small gain, below the bar.** CULane rose 0.046; the bar was 0.05. One run, and both clips are from the same driver, so this does not show that a new driver helps. CULane stays well below BDD100K.
 
+## More drivers in training (same 610 check photos as the first table)
+
+2027-01-02. Added 2,000 CULane driver_182 photos from 100 clips to training, 231 of them with no labelled lane (`tools/fetch_driver.py`). Training: 6,390 photos.
+
+| Model | Lane IoU: all / BDD100K / CULane |
+|---|---|
+| `unet-5k` | 0.290 / 0.504 / 0.192 |
+| `driver182` | 0.352 / 0.496 / 0.292 |
+
+**Verdict: go.** CULane rose 0.100, twice the 0.05 bar; BDD100K about the same. Best model so far. One run, and driver and photo count changed together, so this does not show which of the two helped. **For the team:** the official photo list should include driver_182 in training.
+
 ## To try
-- Next: about 2,000 photos from a new CULane driver (driver_182) in training, checked on both driver_23 clips (to beat: 0.192)
+- Next: stronger augmentation (brightness, size, position), to reduce overfitting
 - The 15,000 list adds no CULane training driver (driver_161 only)
 - Training on enhanced photos
 - Mask line thickness, input size, augmentation, loss, bigger encoder, YOLO26n-Sem
