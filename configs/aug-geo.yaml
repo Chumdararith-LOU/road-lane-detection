@@ -1,0 +1,18 @@
+# Lab: baseline.yaml plus zoom, shift and tilt on training photos.
+# Read by src/train.py. Only run_id, augment_geometric and notes differ from baseline.yaml.
+run_id: aug-geo
+model: unet_resnet18
+encoder_weights: imagenet        # torchvision ResNet-18 ImageNet weights, downloaded only when training starts
+data: data/processed/data.yaml   # same C2 dataset as the YOLO comparison
+imgsz: [360, 640]                # height, width of the letterboxed images
+epochs: 40
+batch: 16
+lr0: 0.0003                      # AdamW, cosine decay to 0 over the run
+optimizer: adamw
+weight_decay: 0.0001
+workers: 8                       # DataLoader worker processes
+loss: bce+dice                   # pixels = 255 are ignored
+threshold: 0.5                   # probability -> {0,1} mask
+seed: 0
+augment_geometric: true          # zoom 0.8-1.25, shift 10%, tilt 5 degrees (train only)
+notes: "zoom, shift and tilt"

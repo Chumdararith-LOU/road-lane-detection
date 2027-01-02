@@ -31,6 +31,16 @@ def torch_device(device: str) -> str:
     return f"cuda:{device}" if str(device).isdigit() else str(device)
 
 
+def zoom_shift_tilt(img: np.ndarray, mask: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Move photo and mask together, as if the camera were mounted differently. New area is ignored (255)."""
+    h, w = mask.shape
+    matrix = cv2.getRotationMatrix2D((w / 2, h / 2), random.uniform(-5, 5), random.uniform(0.8, 1.25))
+    matrix[:, 2] += random.uniform(-0.1, 0.1) * w, random.uniform(-0.1, 0.1) * h
+    img = cv2.warpAffine(img, matrix, (w, h), flags=cv2.INTER_LINEAR, borderValue=(114, 114, 114))
+    mask = cv2.warpAffine(mask, matrix, (w, h), flags=cv2.INTER_NEAREST, borderValue=IGNORE)
+    return img, mask
+
+
 def local_device(default: str = "cpu") -> str:
     path = Path("configs/local.yaml")
     local = yaml.safe_load(path.read_text()) if path.is_file() else None
@@ -40,7 +50,7 @@ def local_device(default: str = "cpu") -> str:
 class LaneDataset(Dataset):
     """C2 layout: images/<split>/<id>.jpg with masks/<split>/<id>.png (0 bg, 1 lane, 255 ignore)."""
 
-    def __init__(self, data_yaml: Path, split: str, augment: bool) -> None:
+    def __init__(self, data_yaml: Path, split: str, augment: bool, geometric: bool = False) -> None:
         root = data_yaml.parent
         spec = yaml.safe_load(data_yaml.read_text())
         entry = root / spec[split]
@@ -52,7 +62,7 @@ class LaneDataset(Dataset):
             raise ValueError(f"No images for split {split!r} in {entry}")
         masks = root / spec.get("masks_dir", "masks")
         self.masks = [masks / p.relative_to(root / "images").with_suffix(".png") for p in self.images]
-        self.augment = augment
+        self.augment, self.geometric = augment, geometric
 
     def __len__(self) -> int:
         return len(self.images)
@@ -63,6 +73,8 @@ class LaneDataset(Dataset):
         if img is None or mask is None or img.shape[:2] != mask.shape:
             raise ValueError(f"Missing or mismatched image/mask: {self.images[i]}")
         if self.augment:
+            if self.geometric:
+                img, mask = zoom_shift_tilt(img, mask)
             if random.random() < 0.5:  # a mirrored road is still a valid road
                 img, mask = img[:, ::-1], mask[:, ::-1]
             # Brightness/contrast jitter on the image only.
@@ -101,7 +113,8 @@ def train_unet(cfg: dict, output_root: Path) -> Path:
     workers = int(cfg.get("workers", 4))
     loaders = {
         split: DataLoader(
-            LaneDataset(data, split, augment=split == "train"), batch_size=int(cfg["batch"]),
+            LaneDataset(data, split, augment=split == "train", geometric=bool(cfg.get("augment_geometric"))),
+            batch_size=int(cfg["batch"]),
             shuffle=split == "train", num_workers=workers, pin_memory=cuda, persistent_workers=workers > 0,
         )
         for split in ("train", "val")
